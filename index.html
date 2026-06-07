@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FishMarket - Informasi Pasar Ikan</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <a href="#" class="nav-logo" onclick="navigateTo('beranda')">
+                <i class="fas fa-fish"></i>
+                <span>FishMarket</span>
+            </a>
+            <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+                <span></span><span></span><span></span>
+            </button>
+            <ul class="nav-menu" id="navMenu">
+                <li><a href="#" class="nav-link active" data-page="beranda"><i class="fas fa-home"></i> Beranda</a></li>
+                <li><a href="#" class="nav-link" data-page="info-ikan"><i class="fas fa-fish"></i> Informasi Ikan</a></li>
+                <li><a href="#" class="nav-link" data-page="lapak"><i class="fas fa-store"></i> Lapak</a></li>
+                <li><a href="#" class="nav-link" data-page="peta"><i class="fas fa-map-marked-alt"></i> Peta</a></li>
+                <li><a href="#" class="nav-link" data-page="review"><i class="fas fa-star"></i> Review</a></li>
+                <li><a href="#" class="nav-link" data-page="favorit"><i class="fas fa-heart"></i> Favorit</a></li>
+                <li><a href="#" class="nav-link" data-page="info-pasar"><i class="fas fa-info-circle"></i> Info Pasar</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="search-btn" id="searchToggleBtn"><i class="fas fa-search"></i></button>
+                <button class="profile-btn" id="profileBtn"><i class="fas fa-user"></i></button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Search Overlay -->
+    <div class="search-overlay" id="searchOverlay">
+        <div class="search-overlay-content">
+            <div class="search-overlay-header">
+                <h2>Cari Ikan atau Lapak</h2>
+                <button class="search-close" id="searchClose"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="search-overlay-input">
+                <i class="fas fa-search"></i>
+                <input type="text" id="globalSearch" placeholder="Ketik nama ikan, lapak, atau jenis..." autocomplete="off">
+            </div>
+            <div class="search-suggestions" id="searchSuggestions">
+                <p class="search-hint">Populer: Tuna, Udang, Kerapu, Bandeng, Cumi</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Bottom Nav -->
+    <div class="mobile-nav" id="mobileNav">
+        <a href="#" class="mobile-nav-item active" data-page="beranda">
+            <i class="fas fa-home"></i><span>Beranda</span>
+        </a>
+        <a href="#" class="mobile-nav-item" data-page="info-ikan">
+            <i class="fas fa-fish"></i><span>Ikan</span>
+        </a>
+        <a href="#" class="mobile-nav-item" data-page="lapak">
+            <i class="fas fa-store"></i><span>Lapak</span>
+        </a>
+        <a href="#" class="mobile-nav-item" data-page="peta">
+            <i class="fas fa-map-marked-alt"></i><span>Peta</span>
+        </a>
+        <a href="#" class="mobile-nav-item" data-page="favorit">
+            <i class="fas fa-heart"></i><span>Favorit</span>
+        </a>
+    </div>
+
+    <!-- ==================== PAGE: BERANDA ==================== -->
+    <section class="page active" id="page-beranda">
+        <!-- Hero -->
+        <div class="hero">
+            <div class="hero-bg"></div>
+            <div class="hero-content">
+                <h1>Temukan Ikan Segar<br>di Pasar Terdekat</h1>
+                <p>Informasi lengkap ketersediaan ikan, harga terkini, dan lokasi lapak untuk membantu Anda berbelanja ikan dengan lebih mudah.</p>
+                <div class="hero-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="heroSearch" placeholder="Cari ikan hari ini...">
+                    <button onclick="searchFromHero()">Cari</button>
+                </div>
+                <div class="hero-tags">
+                    <span onclick="quickSearch('Tuna')">Tuna</span>
+                    <span onclick="quickSearch('Udang')">Udang</span>
+                    <span onclick="quickSearch('Bandeng')">Bandeng</span>
+                    <span onclick="quickSearch('Cumi')">Cumi</span>
+                    <span onclick="quickSearch('Kerapu')">Kerapu</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Bar -->
+        <div class="stats-bar">
+            <div class="container">
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-icon"><i class="fas fa-fish"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-number" id="statFish">0</span>
+                            <span class="stat-label">Jenis Ikan</span>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-icon"><i class="fas fa-store"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-number" id="statStalls">0</span>
+                            <span class="stat-label">Lapak</span>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-icon"><i class="fas fa-users"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-number" id="statReviews">0</span>
+                            <span class="stat-label">Review</span>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-icon"><i class="fas fa-clock"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-label">Buka 05:00 - 17:00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="container">
+            <!-- Ikan Terbaru -->
+            <div class="section">
+                <div class="section-header">
+                    <h2><i class="fas fa-sparkles"></i> Ikan Terbaru Masuk Pasar</h2>
+                    <a href="#" class="section-link" onclick="navigateTo('info-ikan')">Lihat Semua <i class="fas fa-arrow-right"></i></a>
+                </div>
+                <div class="fish-carousel" id="newFishCarousel"></div>
+            </div>
+
+            <!-- Harga Ikan Hari Ini -->
+            <div class="section">
+                <div class="section-header">
+                    <h2><i class="fas fa-tag"></i> Harga Ikan Hari Ini</h2>
+                    <a href="#" class="section-link" onclick="navigateTo('info-ikan')">Lihat Semua <i class="fas fa-arrow-right"></i></a>
+                </div>
+                <div class="price-table-wrapper">
+                    <table class="price-table" id="priceTable">
+                        <thead>
+                            <tr>
+                                <th>Nama Ikan</th>
+                                <th>Harga/kg</th>
+                                <th>Ketersediaan</th>
+                                <th>Perubahan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="priceTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Lapak Rekomendasi -->
+            <div class="section">
+                <div class="section-header">
+                    <h2><i class="fas fa-thumbs-up"></i> Lapak Rekomendasi</h2>
+                    <a href="#" class="section-link" onclick="navigateTo('lapak')">Lihat Semua <i class="fas fa-arrow-right"></i></a>
+                </div>
+                <div class="stalls-grid" id="recommendedStalls"></div>
+            </div>
+
+            <!-- Rekomendasi Ikan -->
+            <div class="section">
+                <div class="section-header">
+                    <h2><i class="fas fa-award"></i> Rekomendasi Ikan Segar Hari Ini</h2>
+                </div>
+                <div class="fish-grid" id="recommendedFish"></div>
+            </div>
+
+            <!-- Edukasi Ikan -->
+            <div class="section">
+                <div class="section-header">
+                    <h2><i class="fas fa-book-open"></i> Edukasi Ikan</h2>
+                    <a href="#" class="section-link" onclick="navigateTo('info-pasar')">Lihat Semua <i class="fas fa-arrow-right"></i></a>
+                </div>
+                <div class="edu-grid" id="eduGrid"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== PAGE: INFORMASI IKAN ==================== -->
+    <section class="page" id="page-info-ikan">
+        <div class="page-header">
+            <div class="container">
+                <h1><i class="fas fa-fish"></i> Informasi Ikan</h1>
+                <p>Jelajahi berbagai jenis ikan yang tersedia di pasar</p>
+            </div>
+        </div>
+        <div class="container">
+            <!-- Filter Bar -->
+            <div class="filter-bar">
+                <div class="filter-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="fishSearch" placeholder="Cari nama ikan...">
+                </div>
+                <div class="filter-group">
+                    <select id="filterType">
+                        <option value="">Semua Jenis</option>
+                        <option value="Laut">Ikan Laut</option>
+                        <option value="Tawar">Ikan Tawar</option>
+                        <option value="Udang">Udang</option>
+                        <option value="Cumi-Gurita">Cumi & Gurita</option>
+                        <option value="Kerang-Keong">Kerang & Keong</option>
+                        <option value="Kepiting">Kepiting</option>
+                    </select>
+                    <select id="filterAvailability">
+                        <option value="">Semua Ketersediaan</option>
+                        <option value="Banyak">Banyak</option>
+                        <option value="Sedang">Sedang</option>
+                        <option value="Sedikit">Sedikit</option>
+                    </select>
+                    <select id="filterPrice">
+                        <option value="">Semua Harga</option>
+                        <option value="0-50000">< 50rb/kg</option>
+                        <option value="50000-100000">50rb - 100rb/kg</option>
+                        <option value="100000-200000">100rb - 200rb/kg</option>
+                        <option value="200000-999999999">> 200rb/kg</option>
+                    </select>
+                    <select id="filterSort">
+                        <option value="name-asc">Nama A-Z</option>
+                        <option value="name-desc">Nama Z-A</option>
+                        <option value="price-asc">Harga Terendah</option>
+                        <option value="price-desc">Harga Tertinggi</option>
+                        <option value="date-desc">Terbaru</option>
+                    </select>
+                </div>
+                <div class="filter-tags" id="filterTags"></div>
+            </div>
+            <!-- Fish Grid -->
+            <div class="fish-grid" id="fishGrid"></div>
+            <div class="no-results" id="noFishResults" style="display:none">
+                <i class="fas fa-search"></i>
+                <h3>Ikan tidak ditemukan</h3>
+                <p>Coba ubah kata kunci atau filter pencarian Anda</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== PAGE: DETAIL IKAN ==================== -->
+    <section class="page" id="page-detail-ikan">
+        <div class="container">
+            <button class="back-btn" onclick="goBack()"><i class="fas fa-arrow-left"></i> Kembali</button>
+            <div class="detail-layout" id="fishDetail">
+                <!-- Filled by JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== PAGE: LAPAK ==================== -->
+    <section class="page" id="page-lapak">
+        <div class="page-header">
+            <div class="container">
+                <h1><i class="fas fa-store"></i> Lapak Ikan</h1>
+                <p>Temukan lapak penjual ikan terbaik di pasar</p>
+            </div>
+        </div>
+        <div class="container">
+            <div class="filter-bar">
+                <div class="filter-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="stallSearch" placeholder="Cari nama lapak...">
+                </div>
+                <div class="filter-group">
+                    <select id="stallSort">
+                        <option value="rating">Rating Tertinggi</option>
+                        <option value="name-asc">Nama A-Z</option>
+                        <option value="name-desc">Nama Z-A</option>
+                    </select>
+                </div>
+            </div>
+            <div class="stalls-grid" id="stallsGrid"></div>
+            <div class="no-results" id="noStallResults" style="display:none">
+                <i class="fas fa-store-slash"></i>
+                <h3>Lapak tidak ditemukan</h3>
+                <p>Coba ubah kata kunci pencarian Anda</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== PAGE: DETAIL LAPAK ==================== -->
+    <section class="page" id="page-detail-lapak">
+        <div class="container">
+            <button class="back-btn" onclick="goBack()"><i class="fas fa-arrow-left"></i> Kembali</button>
+            <div class="detail-layout" id="stallDetail">
+                <!-- Filled by JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== PAGE: PETA ==================== -->
+    <section class="page" id="page-peta">
+        <div class="page-header">
+            <div class="container">
+                <h1><i class="fas fa-map-marked-alt"></i> Peta Lokasi Lapak</h1>
+                <p>Temukan lokasi lapak dengan mudah di denah pasar</p>
+            </div>
+        </div>
+        <div class="container">
+            <div class="map-layout">
+                <div class="map-sidebar">
+                    <h3>Daftar Lapak</h3>
+                    <div class="filter-search" style="margin-bottom:1rem">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="mapStallSearch" placeholder="Cari lapak...">
+                    </div>
+                    <div class="map-stall-list" id="mapStallList"></div>
+                </div>
+                <div class="map-container">
+                    <div id="marketMap" style="height:100%;min-height:500px;border-radius:12px;"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== PAGE: REVIEW ==================== -->
+    <section class="page" id="page-review">
+        <div class="page-header">
+            <div class="container">
+                <h1><i class="fas fa-star"></i> Review & Rating</h1>
+                <p>Lihat pengalaman pembeli lain atau tulis review Anda</p>
+            </div>
+        </div>
+        <div class="container">
+            <!-- Write Review -->
+            <div class="review-form-card">
+                <h3><i class="fas fa-pen"></i> Tulis Review</h3>
+                <form id="reviewForm" onsubmit="submitReview(event)">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Pilih Lapak</label>
+                            <select id="reviewStall" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Rating</label>
+                            <div class="star-rating" id="starRating">
+                                <i class="far fa-star" data-rating="1"></i>
+                                <i class="far fa-star" data-rating="2"></i>
+                                <i class="far fa-star" data-rating="3"></i>
+                                <i class="far fa-star" data-rating="4"></i>
+                                <i class="far fa-star" data-rating="5"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Kesegaran Ikan</label>
+                            <select id="reviewFreshness">
+                                <option value="5">Sangat Segar</option>
+                                <option value="4">Segar</option>
+                                <option value="3">Cukup Segar</option>
+                                <option value="2">Kurang Segar</option>
+                                <option value="1">Tidak Segar</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Pelayanan</label>
+                            <select id="reviewService">
+                                <option value="5">Sangat Baik</option>
+                                <option value="4">Baik</option>
+                                <option value="3">Cukup</option>
+                                <option value="2">Kurang</option>
+                                <option value="1">Buruk</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Kesesuaian Harga</label>
+                            <select id="reviewPrice">
+                                <option value="5">Sangat Sesuai</option>
+                                <option value="4">Sesuai</option>
+                                <option value="3">Cukup</option>
+                                <option value="2">Kurang</option>
+                                <option value="1">Tidak Sesuai</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Ulasan</label>
+                        <textarea id="reviewText" rows="3" placeholder="Tulis pengalaman Anda..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane"></i> Kirim Review</button>
+                </form>
+            </div>
+
+            <!-- Review List -->
+            <div class="section" style="margin-top:2rem">
+                <div class="section-header">
+                    <h2>Review Terbaru</h2>
+                    <select id="reviewFilterStall" style="padding:0.5rem 1rem;border-radius:8px;border:1px solid #ddd">
+                        <option value="">Semua Lapak</option>
+                    </select>
+                </div>
+                <div class="reviews-list" id="reviewsList"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== PAGE: FAVORIT ==================== -->
+    <section class="page" id="page-favorit">
+        <div class="page-header">
+            <div class="container">
+                <h1><i class="fas fa-heart"></i> Favorit</h1>
+                <p>Ikan dan lapak yang Anda simpan</p>
+            </div>
+        </div>
+        <div class="container">
+            <div class="fav-tabs">
+                <button class="fav-tab active" data-tab="fish" onclick="switchFavTab('fish')"><i class="fas fa-fish"></i> Ikan Favorit</button>
+                <button class="fav-tab" data-tab="stall" onclick="switchFavTab('stall')"><i class="fas fa-store"></i> Lapak Favorit</button>
+            </div>
+            <div class="fav-content" id="favFishContent">
+                <div class="fish-grid" id="favFishGrid"></div>
+                <div class="no-results" id="noFavFish" style="display:none">
+                    <i class="fas fa-heart-broken"></i>
+                    <h3>Belum ada ikan favorit</h3>
+                    <p>Tekan ikon hati pada kartu ikan untuk menambahkan ke favorit</p>
+                </div>
+            </div>
+            <div class="fav-content" id="favStallContent" style="display:none">
+                <div class="stalls-grid" id="favStallGrid"></div>
+                <div class="no-results" id="noFavStall" style="display:none">
+                    <i class="fas fa-heart-broken"></i>
+                    <h3>Belum ada lapak favorit</h3>
+                    <p>Tekan ikon hati pada kartu lapak untuk menambahkan ke favorit</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== PAGE: INFORMASI PASAR ==================== -->
+    <section class="page" id="page-info-pasar">
+        <div class="page-header">
+            <div class="container">
+                <h1><i class="fas fa-info-circle"></i> Informasi Pasar</h1>
+                <p>Informasi lengkap tentang Pasar Ikan</p>
+            </div>
+        </div>
+        <div class="container">
+            <div class="market-info-layout">
+                <div class="market-profile-card">
+                    <div class="market-profile-img">
+                        <i class="fas fa-landmark"></i>
+                    </div>
+                    <h2>Pasar Ikan Nusantara</h2>
+                    <p class="market-tagline">Pasar ikan terbesar dengan ikan segar terlengkap di kota</p>
+                    <div class="market-details">
+                        <div class="market-detail-item">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span>Jl. Pasar Ikan No. 1, Kec. Pasar Baru, Kota Makassar, Sulawesi Selatan 90111</span>
+                        </div>
+                        <div class="market-detail-item">
+                            <i class="fas fa-clock"></i>
+                            <span>Setiap Hari: 05:00 - 17:00 WITA</span>
+                        </div>
+                        <div class="market-detail-item">
+                            <i class="fas fa-phone"></i>
+                            <span>(0411) 123-4567</span>
+                        </div>
+                        <div class="market-detail-item">
+                            <i class="fas fa-envelope"></i>
+                            <span>info@pasarikannusantara.id</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="market-info-grid">
+                    <div class="info-card">
+                        <div class="info-card-icon"><i class="fas fa-history"></i></div>
+                        <h3>Profil Pasar</h3>
+                        <p>Pasar Ikan Nusantara didirikan pada tahun 1985 dan telah menjadi pusat perdagangan ikan terbesar di kawasan Sulawesi Selatan. Pasar ini melayani lebih dari 5.000 pembeli setiap harinya dengan pasokan ikan yang berasal dari nelayan lokal maupun dari berbagai wilayah di Indonesia Timur. Dengan luas mencapai 2 hektar, pasar ini menampung lebih dari 60 lapak penjual yang menyediakan beragam jenis ikan laut, ikan tawar, udang, cumi, kepiting, dan hasil laut lainnya.</p>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-card-icon"><i class="fas fa-calendar-alt"></i></div>
+                        <h3>Kegiatan Pasar</h3>
+                        <ul class="info-list">
+                            <li><strong>Lelang Ikan:</strong> Setiap hari pukul 04:30 - 05:30 WITA, nelayan membawa hasil tangkapan untuk dilelang</li>
+                            <li><strong>Pasar Segar:</strong> Pukul 05:00 - 12:00 WITA, ikan segar tersedia langsung dari nelayan</li>
+                            <li><strong>Diskon Akhir Pekan:</strong> Sabtu & Minggu, berbagai ikan diskon hingga 20%</li>
+                            <li><strong>Festival Ikan:</strong> Setiap bulan, pasar mengadakan festival kuliner ikan</li>
+                        </ul>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-card-icon"><i class="fas fa-shield-alt"></i></div>
+                        <h3>Standar Kesegaran</h3>
+                        <p>Pasar Ikan Nusantara menerapkan standar kesegaran yang ketat untuk memastikan kualitas ikan yang dijual. Setiap ikan yang masuk ke pasar diperiksa oleh petugas quality control. Ikan yang tidak memenuhi standar kesegaran akan ditarik dari peredaran. Standar yang diterapkan meliputi pemeriksaan mata ikan (harus cerah), insang (berwarna merah), daging (kenyal), dan bau (segar, tidak amis berlebihan).</p>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-card-icon"><i class="fas fa-parking"></i></div>
+                        <h3>Fasilitas</h3>
+                        <ul class="info-list">
+                            <li>Area parkir luas untuk mobil dan motor</li>
+                            <li>Toilet dan mushola</li>
+                            <li>Area pengolahan ikan</li>
+                            <li>Penyewaan es dan styrofoam</li>
+                            <li>WiFi gratis</li>
+                            <li>Tempat duduk dan area istirahat</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Edukasi Ikan -->
+                <div class="section" style="margin-top:2rem">
+                    <div class="section-header">
+                        <h2><i class="fas fa-book-open"></i> Edukasi Ikan</h2>
+                    </div>
+                    <div class="edu-grid">
+                        <div class="edu-card">
+                            <div class="edu-img" style="background: linear-gradient(135deg, #667eea, #764ba2)">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="edu-content">
+                                <span class="edu-tag">Tips</span>
+                                <h3>Cara Memilih Ikan Segar</h3>
+                                <p>Perhatikan mata ikan yang cerah dan jernih, insang berwarna merah terang, daging kenyal saat ditekan, dan sisik yang masih melekat kuat. Ikan segar juga memiliki bau laut yang alami, bukan bau amis yang menyengat. Hindari ikan yang sudah lembek atau memiliki bercak kehitaman pada permukaannya.</p>
+                            </div>
+                        </div>
+                        <div class="edu-card">
+                            <div class="edu-img" style="background: linear-gradient(135deg, #f093fb, #f5576c)">
+                                <i class="fas fa-heartbeat"></i>
+                            </div>
+                            <div class="edu-content">
+                                <span class="edu-tag">Kesehatan</span>
+                                <h3>Manfaat Ikan untuk Kesehatan</h3>
+                                <p>Ikan merupakan sumber protein berkualitas tinggi yang rendah lemak jenuh. Kandungan omega-3 dalam ikan dapat membantu menurunkan risiko penyakit jantung, meningkatkan fungsi otak, dan mendukung perkembangan anak. Ikan juga kaya akan vitamin D, selenium, dan yodium yang penting untuk kesehatan tulang dan metabolisme tubuh.</p>
+                            </div>
+                        </div>
+                        <div class="edu-card">
+                            <div class="edu-img" style="background: linear-gradient(135deg, #4facfe, #00f2fe)">
+                                <i class="fas fa-snowflake"></i>
+                            </div>
+                            <div class="edu-content">
+                                <span class="edu-tag">Penyimpanan</span>
+                                <h3>Cara Menyimpan Ikan</h3>
+                                <p>Simpan ikan segar di kulkas pada suhu 0-4°C dan konsumsi dalam 1-2 hari. Untuk penyimpanan jangka panjang, bungkus ikan dengan plastik kedap udara dan simpan di freezer pada suhu -18°C. Pastikan ikan sudah dibersihkan sebelum disimpan. Cairkan ikan beku secara perlahan di kulkas, bukan pada suhu ruangan untuk menjaga kualitas dagingnya.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== PERBANDINGAN HARGA MODAL ==================== -->
+    <div class="modal" id="compareModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-balance-scale"></i> Perbandingan Harga</h2>
+                <button class="modal-close" onclick="closeModal('compareModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="compareContent"></div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
